@@ -133,7 +133,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
                 LEFT JOIN transaction t
                     ON t.customer_id = c.id
                    AND t.type = 'PAYMENT'
-                WHERE c.debt > 0
+                WHERE c.enabled = true
+                  AND c.debt > 0
                 GROUP BY c.id, c.name, s.name, c.debt
             )
             SELECT COUNT(*)

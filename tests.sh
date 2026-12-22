@@ -114,12 +114,10 @@ VALUES
   ('Vendedor', 'NORMAL', '154b36cf116dc0c09ce4f7727916a396e880b3d27a154cecc9373f668fbd21b5', '0f1e2d3c4b5a6978', 'edee29f882543b956620b26d0ee0e7e950399b1c4222f5de05e06425b4c995e9', true)
 ON CONFLICT (pin_fingerprint) DO UPDATE
 SET name = EXCLUDED.name, role = EXCLUDED.role, enabled = true;
-
-INSERT INTO audit_event (event_type, payload) VALUES
-  ('ACTION', '{"type": "SALE"}'),
-  ('ACTION', '{"type": "SALE"}'),
-  ('ACTION', '{"type": "SALE"}');
 SQL
+
+docker compose -f "$COMPOSE_FILE" -f "$COMPOSE_E2E_FILE" exec -T db \
+  psql -v ON_ERROR_STOP=1 -U casero -d casero < e2e/fixtures/R__audit_events.sql
 
 echo ">> Running E2E suite"
 echo "   BASE_URL=${BASE_URL}"

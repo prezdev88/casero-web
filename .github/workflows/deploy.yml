@@ -1,44 +1,113 @@
-name: Deploy to VPS
+name: Test and deploy Casero
 
 on:
+  pull_request:
+    branches: [develop, master]
   push:
-    branches:
-      - develop
-      - master
+    branches: [develop, master]
+
+permissions:
+  contents: read
 
 jobs:
-  deploy-qa:
-    if: github.ref == 'refs/heads/develop'
+  test:
+    name: Maven and Playwright
     runs-on: ubuntu-latest
-    environment: vps-env
+    timeout-minutes: 15
+    env:
+      TZ: America/Santiago
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: casero
+          POSTGRES_USER: casero
+          POSTGRES_PASSWORD: casero
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U casero -d casero"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
-      - name: Deploy QA build
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: actions/checkout@v7
         with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            cd ${{ secrets.VPS_PROJECT_PATH }}
-            git fetch origin develop
-            git checkout develop
-            git pull origin develop
-            ./qa-deploy.sh
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
 
-  deploy-prod:
-    if: github.ref == 'refs/heads/master'
+      - name: Build and test with Maven
+        run: mvn --batch-mode --no-transfer-progress verify
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run browser tests
+        env:
+          BASE_URL: http://127.0.0.1:8080/casero
+          SERVER_SERVLET_CONTEXT_PATH: /casero
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/casero
+          SPRING_FLYWAY_LOCATIONS: classpath:db/migration,filesystem:e2e/fixtures
+          E2E_START_COMMAND: java -jar target/casero-web-*.jar > spring-boot.log 2>&1
+          PLAYWRIGHT_HTML_OPEN: never
+        run: npm test -- --reporter=list,html
+
+      - name: Save test failure reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: casero-test-failures
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            playwright-report/
+            test-results/
+            target/surefire-reports/
+            target/failsafe-reports/
+            spring-boot.log
+
+  deploy:
+    name: Deploy ${{ github.ref_name }} to VPS
+    needs: test
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     environment: vps-env
     steps:
-      - name: Deploy production build
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            cd ${{ secrets.VPS_PROJECT_PATH }}
-            git fetch origin master
-            git checkout master
-            git pull origin master
-            ./prod-deploy.sh
+            set -eu
+            cd "${{ secrets.VPS_PROJECT_PATH }}"
+            branch='${{ github.ref_name }}'
+            commit='${{ github.sha }}'
+
+            # QA and production share the same checkout on the VPS.
+            exec 9>.git/casero-deploy.lock
+            flock -w 300 9
+            git fetch origin "$branch"
+            if [ "$(git rev-parse FETCH_HEAD)" != "$commit" ]; then
+              echo "Skipping superseded commit $commit"
+              exit 0
+            fi
+
+            git checkout "$branch"
+            git merge --ff-only "$commit"
+            test "$(git rev-parse HEAD)" = "$commit"
+            git diff --exit-code --quiet HEAD
+            case "$branch" in
+              develop) ./qa-deploy.sh ;;
+              master) ./prod-deploy.sh ;;
+            esac

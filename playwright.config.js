@@ -6,6 +6,7 @@ const workers = Number(process.env.PLAYWRIGHT_WORKERS || 1);
 
 module.exports = defineConfig({
   testDir: './e2e',
+  forbidOnly: !!process.env.CI,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
@@ -21,8 +22,8 @@ module.exports = defineConfig({
   webServer: startCommand
     ? {
         command: startCommand,
-        url: baseURL,
-        reuseExistingServer: true,
+        url: `${baseURL.replace(/\/$/, '')}/login`,
+        reuseExistingServer: !process.env.CI,
         timeout: 120_000,
       }
     : undefined,

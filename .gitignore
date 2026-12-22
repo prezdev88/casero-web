@@ -48,3 +48,5 @@ out/
 
 # Node tooling
 node_modules/
+playwright-report/
+test-results/

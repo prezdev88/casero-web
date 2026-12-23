@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.25.2](https://github.com/prezdev88/casero-web/compare/v1.25.1...v1.25.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **workflow:** update runner version to ubuntu-24.04 for consistency ([48affb7](https://github.com/prezdev88/casero-web/commit/48affb796a39e86acf14ae708c659df7704d7056))
+
 ### [1.25.1](https://github.com/prezdev88/casero-web/compare/v1.25.0...v1.25.1) (2026-12-23)
 
 

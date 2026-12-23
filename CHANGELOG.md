@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.25.1](https://github.com/prezdev88/casero-web/compare/v1.25.0...v1.25.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **dashboard:** exclude soft-deleted customers from the overdue count ([1260209](https://github.com/prezdev88/casero-web/commit/1260209afdc6701df1e5c8c2707c8c780c21f10b))
+* **docker:** ensure services restart policy is set to 'unless-stopped' ([8932ed1](https://github.com/prezdev88/casero-web/commit/8932ed18d0256e8a8a2f9c923230f17c50e0f7b2))
+* **statistics:** link statistics to transactions to prevent unintended deletions ([2e00a57](https://github.com/prezdev88/casero-web/commit/2e00a575df2cc6064df494d889465e6e65c86015))
+* **transactions:** recalculate subsequent balances after deleting a transaction ([d72730f](https://github.com/prezdev88/casero-web/commit/d72730fdd008ea4eee67de75abcd6aabdf7c7eca))
+
+
+### Tests
+
+* **e2e:** cover overdue counts after customer deletion and run Playwright before deployment ([6c8692c](https://github.com/prezdev88/casero-web/commit/6c8692c23857dd0dea68584a2d0527a6c5a8b617))
+
 ## [1.25.0](https://github.com/prezdev88/casero-web/compare/v1.24.2...v1.25.0) (2026-10-04)
 
 

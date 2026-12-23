@@ -11,6 +11,7 @@ import cl.casero.migration.service.CustomerService;
 import cl.casero.migration.service.SectorService;
 import cl.casero.migration.service.StatisticsService;
 import cl.casero.migration.service.TransactionService;
+import cl.casero.migration.service.UnresolvedStatisticException;
 import cl.casero.migration.service.AuditEventService;
 import cl.casero.migration.service.dto.CreateCustomerForm;
 import cl.casero.migration.service.dto.DebtForgivenessForm;
@@ -562,7 +563,14 @@ public class CustomerController {
         Authentication authentication,
         HttpServletRequest request
     ) {
-        transactionService.delete(transactionId);
+        try {
+            transactionService.delete(transactionId);
+        } catch (UnresolvedStatisticException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "No se eliminó el movimiento. Hay estadísticas históricas sin vincular que requieren revisión.");
+            return "redirect:/customers/" + customerId;
+        }
+
         redirectAttributes.addFlashAttribute("message", "Transacción eliminada");
         auditEventService.logEvent(
             AuditEventType.ACTION,

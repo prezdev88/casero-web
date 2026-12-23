@@ -10,6 +10,7 @@ import cl.casero.migration.repository.StatisticRepository;
 import cl.casero.migration.repository.TransactionRepository;
 import cl.casero.migration.service.CustomerNotFoundException;
 import cl.casero.migration.service.TransactionService;
+import cl.casero.migration.service.UnresolvedStatisticException;
 import cl.casero.migration.service.dto.DebtForgivenessForm;
 import cl.casero.migration.service.dto.MoneyTransactionForm;
 import cl.casero.migration.service.dto.PaymentForm;
@@ -133,11 +134,8 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     public void delete(Long transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId).orElseThrow();
+        ensureStatisticResolved(transaction);
         Customer customer = transaction.getCustomer();
-
-        statisticRepository.deleteByTypeAndAmountAndDate(transaction.getType(),
-                transaction.getAmount(), transaction.getDate());
-
         transactionRepository.delete(transaction);
 
         Transaction lastTransaction = transactionRepository
@@ -148,6 +146,20 @@ public class TransactionServiceImpl implements TransactionService {
         int recalculatedDebt = lastTransaction != null ? lastTransaction.getBalance() : 0;
         customer.setDebt(recalculatedDebt);
         customerRepository.save(customer);
+    }
+
+    private void ensureStatisticResolved(Transaction transaction) {
+        Long transactionId = transaction.getId();
+        if (statisticRepository.existsByTransactionId(transactionId)) {
+            return;
+        }
+
+        TransactionType type = transaction.getType();
+        Integer amount = transaction.getAmount();
+        LocalDate date = transaction.getDate();
+        if (statisticRepository.existsByTransactionIsNullAndTypeAndAmountAndDate(type, amount, date)) {
+            throw new UnresolvedStatisticException(transactionId);
+        }
     }
 
     private void registerMoneyFlow(Long customerId, MoneyTransactionForm form, TransactionType type) {
@@ -191,10 +203,11 @@ public class TransactionServiceImpl implements TransactionService {
         customer.setDebt(transaction.getBalance());
 
         customerRepository.save(customer);
-        transactionRepository.save(transaction);
+        Transaction savedTransaction = transactionRepository.save(transaction);
 
         Statistic statistic = new Statistic();
 
+        statistic.setTransaction(savedTransaction);
         statistic.setType(transaction.getType());
         statistic.setAmount(transaction.getAmount());
         statistic.setDate(transaction.getDate());

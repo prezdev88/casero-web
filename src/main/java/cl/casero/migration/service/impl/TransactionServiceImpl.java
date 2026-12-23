@@ -138,14 +138,32 @@ public class TransactionServiceImpl implements TransactionService {
         Customer customer = transaction.getCustomer();
         transactionRepository.delete(transaction);
 
-        Transaction lastTransaction = transactionRepository
-                .findLatestVisibleByCustomerId(customer.getId(), Pageable.ofSize(1))
-                .stream()
-                .findFirst()
-                .orElse(null);
-        int recalculatedDebt = lastTransaction != null ? lastTransaction.getBalance() : 0;
-        customer.setDebt(recalculatedDebt);
-        customerRepository.save(customer);
+        Long customerId = customer.getId();
+        int balance = transactionRepository.findFirstByCustomerIdAndIdLessThanOrderByIdDesc(customerId, transactionId)
+                .map(Transaction::getBalance)
+                .orElse(0);
+        List<Transaction> laterTransactions =
+                transactionRepository.findByCustomerIdAndIdGreaterThanOrderByIdAsc(customerId, transactionId);
+
+        for (Transaction later : laterTransactions) {
+            balance = balanceAfter(later, balance);
+            if (balance == later.getBalance()) {
+                // The original balance chain resumes here, including any later legacy adjustments.
+                return;
+            }
+            later.setBalance(balance);
+        }
+        customer.setDebt(balance);
+    }
+
+    private int balanceAfter(Transaction transaction, int previousBalance) {
+        int amount = transaction.getAmount();
+        return switch (transaction.getType()) {
+            case SALE -> Math.addExact(previousBalance, amount);
+            case PAYMENT, REFUND, FAULT_DISCOUNT -> Math.toIntExact(Math.max(0L, (long) previousBalance - amount));
+            case DEBT_FORGIVENESS -> 0;
+            case INITIAL_BALANCE -> transaction.getBalance();
+        };
     }
 
     private void ensureStatisticResolved(Transaction transaction) {

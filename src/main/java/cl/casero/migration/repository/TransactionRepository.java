@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
     @Query("""
@@ -34,16 +35,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     @EntityGraph(attributePaths = {"customer", "customer.sector"})
     List<Transaction> findVisibleByCustomerIdOrderByDateDescIdDesc(@Param("customerId") Long customerId);
 
-    @Query("""
-            SELECT t
-            FROM Transaction t
-            JOIN t.customer c
-            WHERE c.id = :customerId
-              AND c.enabled = true
-            ORDER BY t.createdAt DESC, t.id DESC
-            """)
-    @EntityGraph(attributePaths = {"customer", "customer.sector"})
-    Page<Transaction> findLatestVisibleByCustomerId(@Param("customerId") Long customerId, Pageable pageable);
+    Optional<Transaction> findFirstByCustomerIdAndIdLessThanOrderByIdDesc(Long customerId, Long transactionId);
+
+    List<Transaction> findByCustomerIdAndIdGreaterThanOrderByIdAsc(Long customerId, Long transactionId);
 
     @Query("""
             SELECT t

@@ -65,3 +65,46 @@ test.describe('Flujo eliminar transacción', () => {
     expect(balanceAfter).toBe(0);
   });
 });
+
+test('eliminar un abono intermedio recalcula la última venta y la deuda del cliente', async ({ page }) => {
+  const name = `E2E Saldo ${Date.now()}`;
+  await page.goto(`${BASE_URL}/login`);
+  await page.getByTestId('login-pin').fill(ADMIN_PIN);
+  await page.waitForURL('**/customers');
+  await page.getByTestId('nav-customers-new').click();
+  await page.getByTestId('customer-name').fill(name);
+  await page.getByTestId('customer-address').fill('Dirección E2E');
+  await page.getByTestId('customer-sector').selectOption({ index: 0 });
+  await page.getByTestId('customer-create-submit').click();
+  await page.getByTestId('customer-search-input').fill(name);
+  await page.getByTestId('customer-card').filter({ hasText: name }).click();
+  await page.getByRole('link', { name: /ver transacciones/i }).click();
+
+  async function sale(detail, amount) {
+    await page.getByTestId('customer-action-sale').click();
+    await page.getByTestId('sale-detail').fill(detail);
+    await page.getByTestId('sale-items').fill('1');
+    await page.getByTestId('sale-amount').fill(String(amount));
+    await page.getByTestId('sale-submit').click();
+    await expect(page.getByTestId('transaction-card').filter({ hasText: detail })).toBeVisible();
+  }
+
+  await sale('Primera venta', 10000);
+  await page.getByTestId('customer-action-payment').click();
+  await page.getByTestId('payment-amount').fill('3000');
+  await page.getByTestId('payment-submit').click();
+  await sale('Última venta', 5000);
+  const debt = page.getByTestId('customer-balance');
+  const cards = page.getByTestId('transaction-card');
+  const lastBalance = cards.filter({ hasText: 'Última venta' }).locator('.transaction-card__balance');
+  expect(parseMoney(await debt.innerText())).toBe(12000);
+  expect(parseMoney(await lastBalance.innerText())).toBe(12000);
+
+  page.once('dialog', dialog => dialog.accept());
+  await cards.filter({ hasText: 'Abono' }).getByTestId('transaction-delete').click();
+  await expect(cards).toHaveCount(2);
+  await page.reload();
+  await expect(cards).toHaveCount(2);
+  expect.soft(parseMoney(await lastBalance.innerText())).toBe(15000);
+  expect(parseMoney(await debt.innerText())).toBe(15000);
+});

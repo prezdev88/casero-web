@@ -108,3 +108,33 @@ test('eliminar un abono intermedio recalcula la última venta y la deuda del cli
   expect.soft(parseMoney(await lastBalance.innerText())).toBe(15000);
   expect(parseMoney(await debt.innerText())).toBe(15000);
 });
+
+test('concurrent sales preserve both movements in the customer balance', async ({ page, request }) => {
+  const name = `E2E Concurrent ${Date.now()}`;
+  await page.goto(`${BASE_URL}/login`);
+  await page.getByTestId('login-pin').fill(ADMIN_PIN);
+  await page.waitForURL('**/customers');
+  await page.goto(`${BASE_URL}/customers/new`);
+  await page.getByTestId('customer-name').fill(name);
+  await page.getByTestId('customer-address').fill('Dirección E2E');
+  await page.getByTestId('customer-sector').selectOption({ index: 0 });
+  await page.getByTestId('customer-create-submit').click();
+  await page.getByTestId('customer-search-input').fill(name);
+  await page.getByTestId('customer-card').filter({ hasText: name }).click();
+  await page.getByRole('link', { name: /ver transacciones/i }).click();
+  const customerId = Number(new URL(page.url()).pathname.match(/\/customers\/(\d+)$/)[1]);
+  const cookies = await page.context().cookies();
+  const cookieHeader = cookies.map(cookie => `${cookie.name}=${cookie.value}`).join('; ');
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
+  const sales = [10000, 5000].map(amount => request.post(`${BASE_URL}/customers/${customerId}/sales`, {
+    headers: { Cookie: cookieHeader },
+    form: { detail: `Concurrent sale ${amount}`, date: today, itemsCount: 1, amount },
+    maxRedirects: 0,
+  }));
+  const responses = await Promise.all(sales);
+  expect(responses.map(response => response.status())).toEqual([302, 302]);
+
+  await page.reload();
+  await expect(page.getByTestId('transaction-card')).toHaveCount(2);
+  expect(parseMoney(await page.getByTestId('customer-balance').innerText())).toBe(15000);
+});

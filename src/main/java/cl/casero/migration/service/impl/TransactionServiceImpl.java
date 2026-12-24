@@ -191,7 +191,7 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private Customer getCustomer(Long customerId) {
-        return customerRepository.findByIdAndEnabledTrue(customerId)
+        return customerRepository.findWithLockByIdAndEnabledTrue(customerId)
                 .orElseThrow(() -> new CustomerNotFoundException(customerId));
     }
 

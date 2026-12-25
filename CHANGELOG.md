@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.25.4](https://github.com/prezdev88/casero-web/compare/v1.25.3...v1.25.4) (2026-12-25)
+
+
+### Features
+
+* **dashboard:** move monthly evolution charts from transactions ([7ca8c1d](https://github.com/prezdev88/casero-web/commit/7ca8c1d2bb2059215257026b70ff6ce5b9c224b1))
+
+
+### Bug Fixes
+
+* **dashboard:** count only customers with outstanding debt ([0768b85](https://github.com/prezdev88/casero-web/commit/0768b850b8d3651997d4d7bd13d058af39c3988e))
+
 ### [1.25.3](https://github.com/prezdev88/casero-web/compare/v1.25.2...v1.25.3) (2026-12-24)
 
 

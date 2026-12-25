@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.25.5](https://github.com/prezdev88/casero-web/compare/v1.25.4...v1.25.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **dashboard:** link top payers to customer transactions ([bfc1cb7](https://github.com/prezdev88/casero-web/commit/bfc1cb7bbe07d4792bd70246ac08df8e4915e01c))
+
 ### [1.25.4](https://github.com/prezdev88/casero-web/compare/v1.25.3...v1.25.4) (2026-12-25)
 
 

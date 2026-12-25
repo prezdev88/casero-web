@@ -1,6 +1,6 @@
 {
   "name": "casero-web",
-  "version": "1.25.4",
+  "version": "1.25.5",
   "description": "Proyecto web que replica todas las funciones de la app Android original (gestión de clientes, ventas, pagos, devoluciones, condonaciones, saldos iniciales, consultas y estadísticas).",
   "main": "index.js",
   "scripts": {

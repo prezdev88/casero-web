@@ -38,7 +38,7 @@ public class DashboardController {
         int totalDebt = statisticsService.getTotalDebt();
         
         // 3. Active Customers
-        long activeCustomersCount = customerService.count();
+        long activeCustomersCount = statisticsService.getActiveCustomersCount();
         
         // 4. Overdue Customers (morosos) - defined as 1+ months overdue in the service layer
         long overdueCustomersCount = customerService.getOverdueCustomers(PageRequest.of(0, 1), 1).getTotalElements();

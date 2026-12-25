@@ -91,12 +91,86 @@ test.describe('Dashboard Values Logic', () => {
     // 5. Verify the new dashboard values
     await page.goto(`${BASE_URL}/dashboard`);
     
-    expect(await getCardValue(page, 'Clientes Activos')).toBe(initialActive + 2);
+    expect(await getCardValue(page, 'Clientes Activos')).toBe(initialActive + 1);
     expect(await getCardValue(page, 'Deuda Total')).toBe(initialDebt + 15000); // (10000 + 5000)
     expect(await getCardValue(page, 'Morosos')).toBe(initialDebtors + 1); // No payment made, so last_payment is NULL and debt > 0
     expect(await getCardValue(page, 'Cuentas Saldadas')).toBe(initialFinished + 1);
     expect(await getCardValue(page, 'Prendas Vendidas')).toBe(initialItems + 3);
     expect(await getCardValue(page, 'Vendido este mes')).toBe(initialSales + 8000); // 5000 + 3000
     expect(await getCardValue(page, 'Cobrado este mes')).toBe(initialPayments + 3000); // Only C2 made a payment
+  });
+
+  test('active customers excludes customers with no debt', async ({ page }) => {
+    await page.goto(`${BASE_URL}/login`);
+    await page.getByTestId('login-pin').fill(ADMIN_PIN);
+    await page.waitForURL('**/customers');
+
+    await page.goto(`${BASE_URL}/dashboard`);
+    const activeBefore = await getCardValue(page, 'Clientes Activos');
+
+    const customer = `E2E active customer ${Date.now()}`;
+    await page.goto(`${BASE_URL}/customers/new`);
+    await page.getByTestId('customer-name').fill(customer);
+    await page.getByTestId('customer-address').fill('Dirección cliente activo');
+    await page.getByTestId('customer-sector').selectOption({ index: 0 });
+    await page.getByTestId('customer-create-submit').click();
+    await page.waitForURL('**/customers');
+
+    await page.goto(`${BASE_URL}/dashboard`);
+    expect(await getCardValue(page, 'Clientes Activos')).toBe(activeBefore);
+
+    await page.goto(`${BASE_URL}/customers`);
+    await page.getByTestId('customer-search-input').fill(customer);
+    await page.getByTestId('customer-card').filter({ hasText: customer }).first().click();
+    await page.getByRole('link', { name: /ver transacciones/i }).click();
+    await page.getByTestId('customer-action-sale').click();
+    await page.getByTestId('sale-detail').fill('Venta cliente activo');
+    await page.getByTestId('sale-items').fill('1');
+    await page.getByTestId('sale-amount').fill('1000');
+    await page.getByTestId('sale-submit').click();
+
+    await page.goto(`${BASE_URL}/dashboard`);
+    expect(await getCardValue(page, 'Clientes Activos')).toBe(activeBefore + 1);
+  });
+
+  test('average debt uses only customers who still owe money', async ({ page }) => {
+    await page.goto(`${BASE_URL}/login`);
+    await page.getByTestId('login-pin').fill(ADMIN_PIN);
+    await page.waitForURL('**/customers');
+
+    const debtor = `E2E average debtor ${Date.now()}`;
+    await page.goto(`${BASE_URL}/customers/new`);
+    await page.getByTestId('customer-name').fill(debtor);
+    await page.getByTestId('customer-address').fill('Dirección promedio');
+    await page.getByTestId('customer-sector').selectOption({ index: 0 });
+    await page.getByTestId('customer-create-submit').click();
+    await page.waitForURL('**/customers');
+    await page.getByTestId('customer-search-input').fill(debtor);
+    await page.getByTestId('customer-card').filter({ hasText: debtor }).first().click();
+    await page.getByRole('link', { name: /ver transacciones/i }).click();
+    await page.getByTestId('customer-action-sale').click();
+    await page.getByTestId('sale-detail').fill('Venta promedio');
+    await page.getByTestId('sale-items').fill('1');
+    await page.getByTestId('sale-amount').fill('1000');
+    await page.getByTestId('sale-submit').click();
+
+    await page.goto(`${BASE_URL}/dashboard`);
+    const activeBefore = await getCardValue(page, 'Clientes Activos');
+    const averageBefore = await getCardValue(page, 'Deuda Promedio');
+    const totalBefore = await getCardValue(page, 'Deuda Total');
+    expect(activeBefore).toBeGreaterThan(0);
+
+    const paidUp = `E2E no debt ${Date.now()}`;
+    await page.goto(`${BASE_URL}/customers/new`);
+    await page.getByTestId('customer-name').fill(paidUp);
+    await page.getByTestId('customer-address').fill('Dirección sin deuda');
+    await page.getByTestId('customer-sector').selectOption({ index: 0 });
+    await page.getByTestId('customer-create-submit').click();
+    await page.waitForURL('**/customers');
+
+    await page.goto(`${BASE_URL}/dashboard`);
+    expect(await getCardValue(page, 'Deuda Total')).toBe(totalBefore);
+    expect(await getCardValue(page, 'Deuda Promedio')).toBe(averageBefore);
+    expect(await getCardValue(page, 'Deuda Promedio')).toBe(Math.trunc(totalBefore / activeBefore));
   });
 });

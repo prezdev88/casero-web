@@ -14,4 +14,6 @@ public interface StatisticsService {
     int getAverageDebt();
 
     long getCustomersCount();
+
+    long getActiveCustomersCount();
 }

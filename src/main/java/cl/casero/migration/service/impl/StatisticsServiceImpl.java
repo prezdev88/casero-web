@@ -59,12 +59,17 @@ public class StatisticsServiceImpl implements StatisticsService {
 
     @Override
     public int getAverageDebt() {
-        Double average = customerRepository.getAverageDebt();
-        return average == null ? 0 : average.intValue();
+        long activeCustomers = getActiveCustomersCount();
+        return activeCustomers == 0 ? 0 : (int) (getTotalDebt() / activeCustomers);
     }
 
     @Override
     public long getCustomersCount() {
         return customerRepository.count();
+    }
+
+    @Override
+    public long getActiveCustomersCount() {
+        return customerRepository.countByEnabledTrueAndDebtGreaterThan(0);
     }
 }

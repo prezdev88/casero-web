@@ -61,11 +61,10 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     long countByEnabledTrue();
 
+    long countByEnabledTrueAndDebtGreaterThan(int debt);
+
     @Query("SELECT COALESCE(SUM(c.debt),0) FROM Customer c WHERE c.enabled = true")
     Integer getTotalDebt();
-
-    @Query("SELECT COALESCE(AVG(c.debt),0) FROM Customer c WHERE c.enabled = true")
-    Double getAverageDebt();
 
     @Query(value = """
             SELECT c.sector.name AS name, COUNT(c) AS total

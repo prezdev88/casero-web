@@ -154,7 +154,9 @@
                     <span th:if="${iterStat.index == 0}">🥇</span>
                     <span th:if="${iterStat.index == 1}">🥈</span>
                     <span th:if="${iterStat.index == 2}">🥉</span>
-                    <span th:text="${topCustomer.customerName}" style="font-weight: bold; margin-left: 0.5rem;"></span>
+                    <a th:href="@{/customers/{id}(id=${topCustomer.customerId})}"
+                       th:text="${topCustomer.customerName}"
+                       style="font-weight: bold; margin-left: 0.5rem;"></a>
                 </span>
                 <span style="color: var(--success-color, #28a745); font-weight: bold;" th:text="${T(cl.casero.migration.util.CurrencyUtil).format(topCustomer.totalPaid)}">$0</span>
             </li>

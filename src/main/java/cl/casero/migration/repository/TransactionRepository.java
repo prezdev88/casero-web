@@ -81,12 +81,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                                   @Param("end") LocalDate end);
 
     interface TopCustomerProjection {
+        Long getCustomerId();
         String getCustomerName();
         Integer getTotalPaid();
     }
 
     @Query(value = """
             SELECT 
+                c.id AS customerId,
                 c.name AS customerName, 
                 SUM(t.amount) AS totalPaid 
             FROM transaction t
